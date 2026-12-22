@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include "config.h"
 #include "main.cpp"
+#include <vector>
 #include <utility>
 using namespace std;
 
@@ -41,15 +42,17 @@ pair<string, string> get_input()
 
 void compare_word(pair<string, string> &p_word)
 {
+    // s_word is the guess that the user entered
+    // p_word is a pair containing {word, word feedback} ie {"apple", "XXGYX"}
     string s_guess_result;
     string s_word = p_word.first;
-    static unordered_map<char, int> m_target;
+    unordered_map<char, int> m_target;
 
     if (m_target.empty())
     {
-        for (size_t i = 0; i < s_target.size(); i++)
+        for (char c : s_target)
         {
-            m_target.insert({s_target[i], i + 1});
+            m_target[c]++;
         }
     }
 
@@ -59,45 +62,79 @@ void compare_word(pair<string, string> &p_word)
     //     cout << key << ": " << value << endl;
     // }
 
-    for (char c : s_word)
+    // The program needs to run two loops of the letters, once to find the green letters, then another to find the yellow letters. If only one loop is used, then yellow letters can be consumed before green letters are found
+
+    for (size_t i = 0; i < WORD_LENGTH; i++)
     {
-        int i_pos = m_target[c]; // Result of hash look up, the letter will be at or after this position
-        // cout << "char: " << c << " | pos: " << i_pos << endl; // For debugging
-        if (i_pos == 0)
+        char letter = s_word[i];
+        int count = m_target[letter];
+        // cout << "char: " << letter << " | pos: " << i << endl; // For debugging
+        if (count == 0)
         {
             continue;
         }
 
-        int i_true_pos = i_pos - 1; // Map returns 0 when the key is not in the map, but index can also be 0, so we have to first set the index of the letters in 1 indexed count, then move it to 0 indexed count to work properly with strings
-        if (s_word[i_true_pos] == s_target[i_true_pos])
+        // cout << letter << " | " << s_target[i] << endl;  // For debugging
+        if (letter == s_target[i])
         {
-            p_word.second[s_word.find(c)] = 'G';
+            p_word.second[i] = 'G';
+            m_target[letter]--;
         }
-        else
+    }
+
+    for (size_t i = 0; i < WORD_LENGTH; i++)
+    {
+        char letter = s_word[i];
+        int count = m_target[letter];
+        // cout << "char: " << letter << " | pos: " << i << endl; // For debugging
+        if (count == 0)
         {
-            p_word.second[s_word.find(c)] = 'Y';
+            continue;
         }
+        if (p_word.second[i] != 'G')
+        {
+            p_word.second[i] = 'Y';
+        }
+        m_target[letter]--;
     }
 }
 
-// int main() // testing functions loop
-// {
-//     unordered_map<char, int> mMyMap;
-
-//     mMyMap.insert({'a', 1});
-//     cout << "a Value: " << mMyMap['a'] << endl;
-
-//     mMyMap.insert({'a', 3});
-//     cout << "a Value: " << mMyMap['a'] << endl;
-
-//     return 0;
-// }
-
-int main() // Main loop
+void test_loop(pair<string, string> p_word)
 {
-    // pair<string, string> p_word = get_input();
-    pair<string, string> p_word = {"crane", "XXXXX"};
     compare_word(p_word);
     cout << p_word.first << "|" << p_word.second << endl;
+}
+
+int main() // testing functions loop
+{
+
+    vector<pair<string, string>> test_cases = {
+        {"apple", "XXXXX"},
+        {"ghost", "XXXXX"},
+        {"crane", "XXXXX"},
+        {"xxxpp", "XXXXX"},
+        {"ppppp", "XXXXX"},
+        {"aaaaa", "XXXXX"},
+        {"eeeee", "XXXXX"},
+        {"papal", "XXXXX"},
+        {"plate", "XXXXX"},
+        {"ample", "XXXXX"},
+        {"pxxpx", "XXXXX"},
+        {"apppp", "XXXXX"}};
+
+    for (pair<string, string> p_pair : test_cases)
+    {
+        test_loop(p_pair);
+    }
     return 0;
 }
+
+
+// int main() // Main loop
+// {
+//     // pair<string, string> p_word = get_input();
+//     pair<string, string> p_word = {"ample", "XXXXX"};
+//     compare_word(p_word);
+//     cout << p_word.first << "|" << p_word.second << endl;
+//     return 0;
+// }
