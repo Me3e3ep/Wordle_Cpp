@@ -1,3 +1,4 @@
+#include <fstream>
 #include <iostream>
 #include <algorithm>
 #include <cctype>
@@ -7,9 +8,10 @@
 #include "main.cpp"
 #include <vector>
 #include <utility>
+
 using namespace std;
 
-void trim_whitespace_and_lower(string &s_word)
+int trim_whitespace_and_lower(string &s_word)
 {
     for (char &c : s_word)
     {
@@ -18,6 +20,7 @@ void trim_whitespace_and_lower(string &s_word)
 
     s_word.erase(0, s_word.find_first_not_of(" \t\n\r"));
     s_word.erase(s_word.find_last_not_of(" \t\n\r") + 1);
+    return 0;
 }
 
 pair<string, string> get_input()
@@ -42,61 +45,64 @@ pair<string, string> get_input()
 
 void compare_word(pair<string, string> &p_word)
 {
-    // s_word is the guess that the user entered
-    // p_word is a pair containing {word, word feedback} ie {"apple", "XXGYX"}
-    string s_guess_result;
-    string s_word = p_word.first;
-    unordered_map<char, int> m_target;
+    bool b_used[WORD_LENGTH] = {};
+    const string &s_word = p_word.first;
 
-    if (m_target.empty())
-    {
-        for (char c : s_target)
-        {
-            m_target[c]++;
-        }
-    }
-
-    // For debugging
-    // for (auto &[key, value] : m_target)
-    // {
-    //     cout << key << ": " << value << endl;
-    // }
-
-    // The program needs to run two loops of the letters, once to find the green letters, then another to find the yellow letters. If only one loop is used, then yellow letters can be consumed before green letters are found
-
+    // Pass to check for green letters
     for (size_t i = 0; i < WORD_LENGTH; i++)
     {
-        char letter = s_word[i];
-        int count = m_target[letter];
-        // cout << "char: " << letter << " | pos: " << i << endl; // For debugging
-        if (count == 0)
+        if (s_word[i] == s_target[i])
         {
-            continue;
-        }
-
-        // cout << letter << " | " << s_target[i] << endl;  // For debugging
-        if (letter == s_target[i])
-        {
+            b_used[i] = true;
             p_word.second[i] = 'G';
-            m_target[letter]--;
         }
     }
 
+    // Pass to check for yellow letters
     for (size_t i = 0; i < WORD_LENGTH; i++)
     {
-        char letter = s_word[i];
-        int count = m_target[letter];
-        // cout << "char: " << letter << " | pos: " << i << endl; // For debugging
-        if (count == 0)
+        if (p_word.second[i] == 'G')
         {
             continue;
         }
-        if (p_word.second[i] != 'G')
+
+        for (size_t j = 0; j < WORD_LENGTH; j++)
         {
-            p_word.second[i] = 'Y';
+            if (s_word[i] == s_target[j] && !b_used[j])
+            {
+                b_used[j] = true;
+                p_word.second[i] = 'Y';
+                break;
+            }
+            
         }
-        m_target[letter]--;
     }
+}
+
+int cull_list(pair<string, string> p_word)
+{
+    static vector<string> v_possible_words;
+    if (v_possible_words.empty()) // Open file and add words to v_possible_words
+    {
+        static ifstream file("words.txt");
+        if (!file.is_open())
+        {
+            cout << "Failed to open file" << endl;
+            return 1;
+        }
+
+        string s_line;
+
+        while (getline(file, s_line))
+        {
+            v_possible_words.push_back(s_line);
+        }
+
+        file.close();
+    }
+
+    // XXXXX
+    // crane
 }
 
 void test_loop(pair<string, string> p_word)
@@ -128,7 +134,6 @@ int main() // testing functions loop
     }
     return 0;
 }
-
 
 // int main() // Main loop
 // {
