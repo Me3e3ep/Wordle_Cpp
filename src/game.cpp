@@ -90,10 +90,54 @@ int cull_grey_letter(char c_letter, vector<string> &v_word_list)
         else
         {
             // Letter does exist in word
-            string temp = v_word_list[v_word_list.size()-1];
-            v_word_list[v_word_list.size()-1] = v_word_list[i];
+            string temp = v_word_list[v_word_list.size() - 1];
+            v_word_list[v_word_list.size() - 1] = v_word_list[i];
             v_word_list[i] = temp;
             v_word_list.pop_back();
+        }
+    }
+
+    return 0;
+}
+
+int cull_green_letter(char c_letter, vector<string> &v_word_list, size_t s_index)
+{
+    for (size_t i = 0; i < v_word_list.size();)
+    {
+        if (v_word_list[i][s_index] == c_letter)
+        {
+            // Letter in word matches target
+            i++;
+        }
+        else
+        {
+            // Letter in word does not matche target
+            string temp = v_word_list[v_word_list.size() - 1];
+            v_word_list[v_word_list.size() - 1] = v_word_list[i];
+            v_word_list[i] = temp;
+            v_word_list.pop_back();
+        }
+    }
+
+    return 0;
+}
+
+int cull_yellow_letter(char c_letter, vector<string> &v_word_list, size_t s_index)
+{
+    for (size_t i = 0; i < v_word_list.size();)
+    {
+        if (v_word_list[i][s_index] == c_letter)
+        {
+            // Letter in word matches target
+            string temp = v_word_list[v_word_list.size() - 1];
+            v_word_list[v_word_list.size() - 1] = v_word_list[i];
+            v_word_list[i] = temp;
+            v_word_list.pop_back();
+        }
+        else
+        {
+            // Letter in word does not matche target
+            i++;
         }
     }
 
@@ -156,16 +200,20 @@ int cull_list(pair<string, string> &p_word)
         switch (c_letter_color)
         {
         case 'G':
+            cout << "Handle green letter: " << i << endl;
             // Handle green letter
+            cull_green_letter(p_word.first[i], v_possible_words_left, i);
             continue;
 
         case 'Y':
+            cout << "Handle yellow letter: " << i << endl;
             // Handle yellow letter
+            cull_yellow_letter(p_word.first[i], v_possible_words_left, i);
             continue;
 
         case 'X':
             // Handle grey letter
-            cout << "Handle grey letter" << endl;
+            cout << "Handle grey letter: " << i << endl;
             cull_grey_letter(p_word.first[i], v_possible_words_left);
             continue;
         }
@@ -178,6 +226,7 @@ int cull_list(pair<string, string> &p_word)
     {
         cout << v_possible_words_left[i] << " | ";
     }
+    cout << endl;
 
     return 0;
 }
@@ -212,8 +261,9 @@ int test_compare_word() // testing functions loop
     return 0;
 }
 
-int test_cull_list(pair<string, string> p_word)
+int test_cull_list()
 {
+    pair<string, string> p_word = {"aacaa", "AAYAA"};
     cull_list(p_word);
     return 0;
 }
@@ -221,8 +271,7 @@ int test_cull_list(pair<string, string> p_word)
 int main() // Main loop
 {
     // pair<string, string> p_word = get_input();
-    pair<string, string> p_word = {"ample", "XGGGG"};
 
-    test_cull_list(p_word);
+    test_cull_list();
     return 0;
 }
