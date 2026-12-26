@@ -74,17 +74,40 @@ void compare_word(pair<string, string> &p_word)
                 p_word.second[i] = 'Y';
                 break;
             }
-            
         }
     }
 }
 
-int cull_list(pair<string, string> p_word)
+int cull_grey_letter(char c_letter, vector<string> &v_word_list)
 {
-    static vector<string> v_possible_words;
-    if (v_possible_words.empty()) // Open file and add words to v_possible_words
+    for (size_t i = 0; i < v_word_list.size();)
     {
-        static ifstream file("words.txt");
+        if (v_word_list[i].find(c_letter) == string::npos)
+        {
+            // Letter does not exist in word, therefore we should not eliminate it
+            i++;
+        }
+        else
+        {
+            // Letter does exist in word
+            string temp = v_word_list[v_word_list.size()-1];
+            v_word_list[v_word_list.size()-1] = v_word_list[i];
+            v_word_list[i] = temp;
+            v_word_list.pop_back();
+        }
+    }
+
+    return 0;
+}
+
+int cull_list(pair<string, string> &p_word)
+{
+    static string s_previous_target;
+    static vector<string> v_all_possible_words; // Make v_all_possible_words static so that we only have to load it once per game.
+    static vector<string> v_possible_words_left;
+    if (v_all_possible_words.empty()) // Open file and add words to v_possible_words
+    {
+        ifstream file("words_small.txt");
         if (!file.is_open())
         {
             cout << "Failed to open file" << endl;
@@ -95,14 +118,68 @@ int cull_list(pair<string, string> p_word)
 
         while (getline(file, s_line))
         {
-            v_possible_words.push_back(s_line);
+            v_all_possible_words.push_back(s_line);
         }
 
         file.close();
     }
 
+    if (s_previous_target != s_target)
+    {
+        v_possible_words_left = v_all_possible_words;
+        s_previous_target = s_target;
+    }
+
+    // Remove words with grey letters
+
+    for (size_t i = 0; i < WORD_LENGTH; i++)
+    {
+        char c_letter_color = p_word.second[i];
+        if (c_letter_color == 'X')
+        {
+            bool pass = false;
+            for (size_t j = 0; j < WORD_LENGTH; j++)
+            {
+                if (p_word.first[j] == p_word.first[i])
+                {
+                    if (p_word.second[j] == 'Y' || p_word.second[j] == 'G')
+                    {
+                        pass = true;
+                    }
+                }
+            }
+            if (pass)
+            {
+                continue;
+            }
+        }
+        switch (c_letter_color)
+        {
+        case 'G':
+            // Handle green letter
+            continue;
+
+        case 'Y':
+            // Handle yellow letter
+            continue;
+
+        case 'X':
+            // Handle grey letter
+            cout << "Handle grey letter" << endl;
+            cull_grey_letter(p_word.first[i], v_possible_words_left);
+            continue;
+        }
+    }
+
     // XXXXX
     // crane
+
+    for (size_t i = 0; i < v_possible_words_left.size(); i++)
+    {
+        cout << v_possible_words_left[i] << " | ";
+    }
+
+    return 0;
 }
 
 void test_loop(pair<string, string> p_word)
@@ -111,7 +188,7 @@ void test_loop(pair<string, string> p_word)
     cout << p_word.first << "|" << p_word.second << endl;
 }
 
-int main() // testing functions loop
+int test_compare_word() // testing functions loop
 {
 
     vector<pair<string, string>> test_cases = {
@@ -135,11 +212,17 @@ int main() // testing functions loop
     return 0;
 }
 
-// int main() // Main loop
-// {
-//     // pair<string, string> p_word = get_input();
-//     pair<string, string> p_word = {"ample", "XXXXX"};
-//     compare_word(p_word);
-//     cout << p_word.first << "|" << p_word.second << endl;
-//     return 0;
-// }
+int test_cull_list(pair<string, string> p_word)
+{
+    cull_list(p_word);
+    return 0;
+}
+
+int main() // Main loop
+{
+    // pair<string, string> p_word = get_input();
+    pair<string, string> p_word = {"ample", "XGGGG"};
+
+    test_cull_list(p_word);
+    return 0;
+}
