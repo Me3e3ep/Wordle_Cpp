@@ -1,3 +1,4 @@
+#include <fstream>
 #include <iostream>
 #include <algorithm>
 #include <cctype>
@@ -5,10 +6,12 @@
 #include <unordered_map>
 #include "config.h"
 #include "main.cpp"
+#include <vector>
 #include <utility>
+
 using namespace std;
 
-void trim_whitespace_and_lower(string &s_word)
+int trim_whitespace_and_lower(string &s_word)
 {
     for (char &c : s_word)
     {
@@ -17,6 +20,7 @@ void trim_whitespace_and_lower(string &s_word)
 
     s_word.erase(0, s_word.find_first_not_of(" \t\n\r"));
     s_word.erase(s_word.find_last_not_of(" \t\n\r") + 1);
+    return 0;
 }
 
 pair<string, string> get_input()
@@ -41,63 +45,233 @@ pair<string, string> get_input()
 
 void compare_word(pair<string, string> &p_word)
 {
-    string s_guess_result;
-    string s_word = p_word.first;
-    static unordered_map<char, int> m_target;
+    bool b_used[WORD_LENGTH] = {};
+    const string &s_word = p_word.first;
 
-    if (m_target.empty())
+    // Pass to check for green letters
+    for (size_t i = 0; i < WORD_LENGTH; i++)
     {
-        for (size_t i = 0; i < s_target.size(); i++)
+        if (s_word[i] == s_target[i])
         {
-            m_target.insert({s_target[i], i + 1});
+            b_used[i] = true;
+            p_word.second[i] = 'G';
         }
     }
 
-    // For debugging
-    // for (auto &[key, value] : m_target)
-    // {
-    //     cout << key << ": " << value << endl;
-    // }
-
-    for (char c : s_word)
+    // Pass to check for yellow letters
+    for (size_t i = 0; i < WORD_LENGTH; i++)
     {
-        int i_pos = m_target[c]; // Result of hash look up, the letter will be at or after this position
-        // cout << "char: " << c << " | pos: " << i_pos << endl; // For debugging
-        if (i_pos == 0)
+        if (p_word.second[i] == 'G')
         {
             continue;
         }
 
-        int i_true_pos = i_pos - 1; // Map returns 0 when the key is not in the map, but index can also be 0, so we have to first set the index of the letters in 1 indexed count, then move it to 0 indexed count to work properly with strings
-        if (s_word[i_true_pos] == s_target[i_true_pos])
+        for (size_t j = 0; j < WORD_LENGTH; j++)
         {
-            p_word.second[s_word.find(c)] = 'G';
-        }
-        else
-        {
-            p_word.second[s_word.find(c)] = 'Y';
+            if (s_word[i] == s_target[j] && !b_used[j])
+            {
+                b_used[j] = true;
+                p_word.second[i] = 'Y';
+                break;
+            }
         }
     }
 }
 
-// int main() // testing functions loop
-// {
-//     unordered_map<char, int> mMyMap;
+int cull_grey_letter(char c_letter, vector<string> &v_word_list)
+{
+    for (size_t i = 0; i < v_word_list.size();)
+    {
+        if (v_word_list[i].find(c_letter) == string::npos)
+        {
+            // Letter does not exist in word, therefore we should not eliminate it
+            i++;
+        }
+        else
+        {
+            // Letter does exist in word
+            string temp = v_word_list[v_word_list.size() - 1];
+            v_word_list[v_word_list.size() - 1] = v_word_list[i];
+            v_word_list[i] = temp;
+            v_word_list.pop_back();
+        }
+    }
 
-//     mMyMap.insert({'a', 1});
-//     cout << "a Value: " << mMyMap['a'] << endl;
+    return 0;
+}
 
-//     mMyMap.insert({'a', 3});
-//     cout << "a Value: " << mMyMap['a'] << endl;
+int cull_green_letter(char c_letter, vector<string> &v_word_list, size_t s_index)
+{
+    for (size_t i = 0; i < v_word_list.size();)
+    {
+        if (v_word_list[i][s_index] == c_letter)
+        {
+            // Letter in word matches target
+            i++;
+        }
+        else
+        {
+            // Letter in word does not matche target
+            string temp = v_word_list[v_word_list.size() - 1];
+            v_word_list[v_word_list.size() - 1] = v_word_list[i];
+            v_word_list[i] = temp;
+            v_word_list.pop_back();
+        }
+    }
 
-//     return 0;
-// }
+    return 0;
+}
+
+int cull_yellow_letter(char c_letter, vector<string> &v_word_list, size_t s_index)
+{
+    for (size_t i = 0; i < v_word_list.size();)
+    {
+        if (v_word_list[i][s_index] == c_letter)
+        {
+            // Letter in word matches target
+            string temp = v_word_list[v_word_list.size() - 1];
+            v_word_list[v_word_list.size() - 1] = v_word_list[i];
+            v_word_list[i] = temp;
+            v_word_list.pop_back();
+        }
+        else
+        {
+            // Letter in word does not matche target
+            i++;
+        }
+    }
+
+    return 0;
+}
+
+int cull_list(pair<string, string> &p_word)
+{
+    static string s_previous_target;
+    static vector<string> v_all_possible_words; // Make v_all_possible_words static so that we only have to load it once per game.
+    static vector<string> v_possible_words_left;
+    if (v_all_possible_words.empty()) // Open file and add words to v_possible_words
+    {
+        ifstream file("words_small.txt");
+        if (!file.is_open())
+        {
+            cout << "Failed to open file" << endl;
+            return 1;
+        }
+
+        string s_line;
+
+        while (getline(file, s_line))
+        {
+            v_all_possible_words.push_back(s_line);
+        }
+
+        file.close();
+    }
+
+    if (s_previous_target != s_target)
+    {
+        v_possible_words_left = v_all_possible_words;
+        s_previous_target = s_target;
+    }
+
+    // Remove words with grey letters
+
+    for (size_t i = 0; i < WORD_LENGTH; i++)
+    {
+        char c_letter_color = p_word.second[i];
+        if (c_letter_color == 'X')
+        {
+            bool pass = false;
+            for (size_t j = 0; j < WORD_LENGTH; j++)
+            {
+                if (p_word.first[j] == p_word.first[i])
+                {
+                    if (p_word.second[j] == 'Y' || p_word.second[j] == 'G')
+                    {
+                        pass = true;
+                    }
+                }
+            }
+            if (pass)
+            {
+                continue;
+            }
+        }
+        switch (c_letter_color)
+        {
+        case 'G':
+            cout << "Handle green letter: " << i << endl;
+            // Handle green letter
+            cull_green_letter(p_word.first[i], v_possible_words_left, i);
+            continue;
+
+        case 'Y':
+            cout << "Handle yellow letter: " << i << endl;
+            // Handle yellow letter
+            cull_yellow_letter(p_word.first[i], v_possible_words_left, i);
+            continue;
+
+        case 'X':
+            // Handle grey letter
+            cout << "Handle grey letter: " << i << endl;
+            cull_grey_letter(p_word.first[i], v_possible_words_left);
+            continue;
+        }
+    }
+
+    // XXXXX
+    // crane
+
+    for (size_t i = 0; i < v_possible_words_left.size(); i++)
+    {
+        cout << v_possible_words_left[i] << " | ";
+    }
+    cout << endl;
+
+    return 0;
+}
+
+void test_loop(pair<string, string> p_word)
+{
+    compare_word(p_word);
+    cout << p_word.first << "|" << p_word.second << endl;
+}
+
+int test_compare_word() // testing functions loop
+{
+
+    vector<pair<string, string>> test_cases = {
+        {"apple", "XXXXX"},
+        {"ghost", "XXXXX"},
+        {"crane", "XXXXX"},
+        {"xxxpp", "XXXXX"},
+        {"ppppp", "XXXXX"},
+        {"aaaaa", "XXXXX"},
+        {"eeeee", "XXXXX"},
+        {"papal", "XXXXX"},
+        {"plate", "XXXXX"},
+        {"ample", "XXXXX"},
+        {"pxxpx", "XXXXX"},
+        {"apppp", "XXXXX"}};
+
+    for (pair<string, string> p_pair : test_cases)
+    {
+        test_loop(p_pair);
+    }
+    return 0;
+}
+
+int test_cull_list()
+{
+    pair<string, string> p_word = {"aacaa", "AAYAA"};
+    cull_list(p_word);
+    return 0;
+}
 
 int main() // Main loop
 {
     // pair<string, string> p_word = get_input();
-    pair<string, string> p_word = {"crane", "XXXXX"};
-    compare_word(p_word);
-    cout << p_word.first << "|" << p_word.second << endl;
+
+    test_cull_list();
     return 0;
 }
